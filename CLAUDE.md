@@ -3386,6 +3386,21 @@ URL-based — service bindings don't apply to those.
   link's `?site=` (which only pre-fills it), and is NOT a person field: it
   never satisfies "at least one field" and is never a one-per-person key
   (`GIVEAWAY_PERSON_KEYS`).
+- **Email site links** (2026-11-21) - Emails a giveaway's or form's link to
+  chosen sites: shared checklist `apps/web/app/admin/_site-links/` (giveaway
+  page; form builder "Send to sites" tab), worker `apps/forms-worker/src/site-links/`,
+  history table `site_link_sends` (`supabase/site-link-sends-01.sql`). Pick
+  sites by All / Not sent yet / RD / RM; recipients = site inbox, optionally
+  RM / RD. A giveaway sends each site its OWN link (`?site=N`); a form sends one
+  shared link, so each address gets ONE email naming all its sites. PACING IS
+  BY `outbound_emails.scheduled_for` (20 emails every 2 minutes, `plan.ts`) to
+  stay under Outlook's 30 messages/minute -- assumes the PA drain runs every 2
+  min taking 25; if the drain changes, change `PACE_GROUP` / `PACE_MINUTES`.
+  "Not sent yet" also picks sites whose last send carried an OLD link
+  (`link_version` = giveaway token / form link key or slug). Tests and forms in
+  test mode mail 3 samples and record nothing. Adding a third kind of source:
+  a case in `sources.ts`, the access rule in `admin.ts`, and the `source_type`
+  check constraint.
 - **Employee field** (2026-11-13, PLAN_FORMS_PERSONNEL.md phase 2) - form
   field type `employee`: searches the Beekeeper roster of the site another
   field names (011 / 101 = office groups) via `POST /forms/api/employees/{slug}`.

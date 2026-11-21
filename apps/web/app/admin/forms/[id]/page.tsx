@@ -15,6 +15,7 @@ import BuilderClient from "./_builder/BuilderClient";
 import DigestsPanel from "./_digests/DigestsPanel";
 import DocumentsPanel from "./_documents/DocumentsPanel";
 import { listDigestsAction } from "./_digests/actions";
+import { SiteLinksPanel } from "../../_site-links/SiteLinksPanel";
 import FormBuilderTabs, {
   type BuilderTab
 } from "./_components/FormBuilderTabs";
@@ -27,7 +28,7 @@ interface PageProps {
 }
 
 function resolveTab(raw: string | undefined): BuilderTab {
-  if (raw === "workflow" || raw === "settings" || raw === "digests" || raw === "documents") return raw;
+  if (raw === "workflow" || raw === "settings" || raw === "digests" || raw === "documents" || raw === "sites") return raw;
   return "fields";
 }
 
@@ -73,7 +74,12 @@ export default async function FormBuilderPage({ params, searchParams }: PageProp
 
       <FormBuilderTabs formId={id} active={activeTab} />
 
-      {activeTab === "digests" ? (
+      {activeTab === "sites" ? (
+        <div className="max-w-3xl rounded-splash-lg border border-gray-light bg-white p-5 shadow-splash-card">
+          <h2 className="mb-1 text-lg font-bold text-splash-navy">Email the form link to sites</h2>
+          <SiteLinksPanel sourceType="form" sourceId={id} />
+        </div>
+      ) : activeTab === "digests" ? (
         <DigestsTab formId={id} fields={detail.draftSchema.fields} />
       ) : activeTab === "documents" ? (
         <DocumentsPanel

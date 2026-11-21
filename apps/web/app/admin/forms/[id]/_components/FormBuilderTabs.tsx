@@ -1,5 +1,6 @@
 // Brief 125 — Form builder section tabs (Fields | Workflow | Settings).
 // 2026-11-14: + Digests (scheduled summary emails, _digests/DigestsPanel.tsx).
+// 2026-11-21: + Send to sites (email the form's link to sites, admin/_site-links).
 //
 // URL-driven via `?tab=fields|workflow|settings`. Default `fields` when
 // omitted (back-compat for direct URLs / existing bookmarks). Rendered as
@@ -10,7 +11,7 @@
 
 import Link from "next/link";
 
-export type BuilderTab = "fields" | "workflow" | "settings" | "digests" | "documents";
+export type BuilderTab = "fields" | "workflow" | "settings" | "digests" | "documents" | "sites";
 
 interface Props {
   formId: string;
@@ -22,7 +23,8 @@ const TABS: ReadonlyArray<{ id: BuilderTab; label: string }> = [
   { id: "workflow", label: "Workflow" },
   { id: "settings", label: "Settings" },
   { id: "digests", label: "Digests" },
-  { id: "documents", label: "Documents" }
+  { id: "documents", label: "Documents" },
+  { id: "sites", label: "Send to sites" }
 ];
 
 export default function FormBuilderTabs({ formId, active }: Props) {

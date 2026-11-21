@@ -44,7 +44,7 @@ function isAdminTier(s: Session): boolean {
   return s.role === "super_admin" || s.dcRole === "admin" || s.dcRole === "super_admin";
 }
 
-async function hasGrant(env: Env, userId: string): Promise<boolean> {
+export async function hasGrant(env: Env, userId: string): Promise<boolean> {
   const url = new URL("/rest/v1/form_access_grants", env.SUPABASE_URL);
   url.searchParams.set("select", "tag");
   url.searchParams.set("user_id", `eq.${userId}`);

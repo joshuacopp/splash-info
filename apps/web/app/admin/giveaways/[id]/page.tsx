@@ -8,6 +8,7 @@ import { ActionForm } from "../../_components/ActionForm";
 import { SubmitButton } from "../../_components/SubmitButton";
 import { archiveGiveawayAction, newLinkAction, saveGiveawayAction } from "../actions";
 import { ConfirmButton, EntriesTable, GiveawayLink } from "../_components/ClientBits";
+import { SiteLinksPanel } from "../../_site-links/SiteLinksPanel";
 import { SettingsForm } from "../_components/SettingsForm";
 import { STATE_PILL, datesText } from "../_lib/format";
 import { getGiveaway } from "../_lib/worker-fetch";
@@ -90,6 +91,15 @@ export default async function GiveawayPage({ params }: { params: Promise<{ id: s
           </ActionForm>
         </div>
       </section>
+
+      {g.state !== "ended" && g.state !== "archived" && (
+        <details className={CARD}>
+          <summary className="cursor-pointer text-lg font-bold text-splash-navy">Email site links</summary>
+          <div className="mt-3">
+            <SiteLinksPanel sourceType="giveaway" sourceId={g.id} />
+          </div>
+        </details>
+      )}
 
       <section className={CARD}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

@@ -24,6 +24,7 @@
 //   GET    /forms/giveaway/{token}                    — giveaway entry page (site tablet)
 //   POST   /forms/giveaway/{token}                    — record a giveaway entry
 //   *      /forms/admin/api/giveaways[...]            — giveaway setup + entries (src/giveaways/admin.ts)
+//   GET/POST /forms/admin/api/site-links/{giveaway|form}/{id} — Email site links (src/site-links/)
 //   GET    /forms/admin/api/forms                     — Brief 94: list forms
 //   POST   /forms/admin/api/forms                     — Brief 94: create form
 //   GET    /forms/admin/api/forms/{id}                — Brief 94: get form detail
@@ -197,6 +198,7 @@ import {
 import { runOverdueCheck } from "./site-status/actions.js";
 import { handleGiveawayPage, handleGiveawayPost } from "./giveaways/public.js";
 import { handleGiveawaysAdmin } from "./giveaways/admin.js";
+import { handleSiteLinksAdmin } from "./site-links/admin.js";
 
 export interface Env {
   SUPABASE_URL: string;
@@ -339,6 +341,10 @@ export default {
     }
     if (url.pathname === "/forms/admin/api/giveaways" || url.pathname.startsWith("/forms/admin/api/giveaways/")) {
       const r = await handleGiveawaysAdmin(env, req, url);
+      if (r) return r;
+    }
+    if (url.pathname.startsWith("/forms/admin/api/site-links/")) {
+      const r = await handleSiteLinksAdmin(env, req, url);
       if (r) return r;
     }
     if (url.pathname.startsWith("/forms/admin/api/site-status/")) {
