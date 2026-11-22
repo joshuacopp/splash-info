@@ -198,6 +198,9 @@ importers:
       pdf-lib:
         specifier: ^1.17.1
         version: 1.17.1
+      qrcode-generator:
+        specifier: 1.4.4
+        version: 1.4.4
     devDependencies:
       '@cloudflare/vitest-pool-workers':
         specifier: ^0.12.4

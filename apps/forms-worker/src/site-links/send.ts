@@ -1,6 +1,6 @@
 // "Email site links" -- rendering, queueing and the send history.
 
-import { enqueueOutboundEmail } from "@splash/db-supabase";
+import { enqueueOutboundEmail, type OutboundEmailAttachment } from "@splash/db-supabase";
 import { escapeHtml, wrapInEmailShell } from "@splash/email-shell";
 import type { Env } from "../index.js";
 import { listSites } from "../site-status/data.js";
@@ -12,6 +12,7 @@ import {
   type PlanSite,
   type PlannedEmail
 } from "./plan.js";
+import { QR_CONTENT_ID, qrAttachment } from "./qr.js";
 import type { LinkSource } from "./sources.js";
 
 const MESSAGE_MAX = 1000;
@@ -33,7 +34,7 @@ export function renderLinkEmail(
   src: LinkSource,
   e: PlannedEmail,
   message: string | null
-): { subject: string; html: string; text: string } {
+): { subject: string; html: string; text: string; qrAttachment: OutboundEmailAttachment } {
   const one = e.sites.length === 1 ? e.sites[0]! : null;
   const url = src.linkFor(src.perSiteLink && one ? one.site_number : null);
   const subject = src.subject(one ? one.site : null);
@@ -42,6 +43,12 @@ export function renderLinkEmail(
   const note = message
     ? `<div style="background:#fff4d6;border:1px solid #e0b84c;padding:10px 12px;margin:0 0 16px;font-size:14px;color:#5a4300">${escapeHtml(message).replace(/\n/g, "<br />")}</div>`
     : "";
+  // Site tablets aren't signed in to email: open this on a phone or PC and
+  // scan the code with the tablet's camera.
+  const qrHtml =
+    `<p style="margin:0 0 8px;color:#0b2a4a;font-size:14px"><strong>On the tablet:</strong> open the camera and scan this code.</p>` +
+    `<p style="margin:0 0 16px"><img src="cid:${QR_CONTENT_ID}" width="220" height="220" alt="QR code for the link above" style="display:block;width:220px;height:220px;border:0" /></p>`;
+  const qr = qrAttachment(url, `QR code${one ? ` - ${one.site} (${one.site_number})` : ""}.gif`);
   const rows = src.details
     .map(
       ([k, v]) =>
@@ -56,6 +63,7 @@ export function renderLinkEmail(
     `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="background:#1f7ae0;border-radius:6px"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 22px;color:#ffffff;font-weight:bold;font-size:15px;text-decoration:none">${escapeHtml(src.buttonLabel)}</a></td></tr></table>` +
     `<p style="margin:0 0 6px;color:#5b6b82;font-size:13px">Or copy this link:</p>` +
     `<p style="margin:0 0 16px;font-family:Consolas,monospace;font-size:13px;word-break:break-all"><a href="${escapeHtml(url)}" style="color:#1f7ae0">${escapeHtml(url)}</a></p>` +
+    qrHtml +
     `<p style="margin:0;color:#5b6b82;font-size:13px">${escapeHtml(src.footer)}</p>`;
   const text = [
     src.title,
@@ -67,9 +75,11 @@ export function renderLinkEmail(
     ...(src.details.length ? [""] : []),
     url,
     "",
+    "On the tablet: scan the QR code in this email with the camera.",
+    "",
     src.footer
   ].join("\n");
-  return { subject, html: wrapInEmailShell(body, { title: subject, preheader: `${src.title} -- ${forWhat}` }), text };
+  return { subject, html: wrapInEmailShell(body, { title: subject, preheader: `${src.title} -- ${forWhat}` }), text, qrAttachment: qr };
 }
 
 // ---- history --------------------------------------------------------------------
@@ -183,7 +193,8 @@ export async function sendLinks(
 
   for (let i = 0; i < toSend.length; i++) {
     const e = toSend[i]!;
-    let { subject, html, text } = renderLinkEmail(src, e, message);
+    const rendered = renderLinkEmail(src, e, message);
+    let { subject, html, text } = rendered;
     let to = e.to;
     if (testTo) {
       to = testTo;
@@ -205,7 +216,8 @@ export async function sendLinks(
         subject,
         body_html: html,
         body_text: text,
-        scheduled_for: at.toISOString()
+        scheduled_for: at.toISOString(),
+        attachments: [rendered.qrAttachment]
       });
       queued++;
       lastAt = at;

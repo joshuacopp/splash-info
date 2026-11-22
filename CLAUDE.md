@@ -3401,6 +3401,10 @@ URL-based — service bindings don't apply to those.
   test mode mail 3 samples and record nothing. Adding a third kind of source:
   a case in `sources.ts`, the access rule in `admin.ts`, and the `source_type`
   check constraint.
+  Every email carries a QR code of its link (`site-links/qr.ts`), because site
+  tablets aren't signed in to email: a GIF drawn in-worker, sent as an INLINE
+  attachment (`cid:site-link-qr`). Inline images work: the Forms Mailer sends
+  via Graph (PRE_DEPLOY_PROMO.md 6.5), and the Cloudflare drain maps them too.
 - **Employee field** (2026-11-13, PLAN_FORMS_PERSONNEL.md phase 2) - form
   field type `employee`: searches the Beekeeper roster of the site another
   field names (011 / 101 = office groups) via `POST /forms/api/employees/{slug}`.
