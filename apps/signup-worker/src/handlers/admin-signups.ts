@@ -10,6 +10,7 @@
 //
 //   GET /admin/api/locations/{loc}/signups?range=&from=&to=&days=&limit=
 //   GET /admin/api/locations/{loc}/signups.csv?range=&from=&to=&days=
+//   GET /admin/api/locations/{loc}/signups/{id}.pdf   (one signup as a PDF)
 //
 //   Auth: identical to /admin/api/locations/{loc} (admin-pricing.ts adminGate
 //         + per-location scope check). super_admin sees any location;
@@ -59,6 +60,12 @@ import {
 } from "@splash/report-kit/reports/signups";
 import type { Env } from "../env.js";
 import { adminGate, userCanAccessLocation } from "./admin-pricing.js";
+import {
+  SIGNUP_PDF_SELECT,
+  renderSignupPdf,
+  signupPdfFilename,
+  type SignupRecord
+} from "../pdf/signup-record.js";
 
 const ROW_LIMIT = 200;
 const CSV_SAFETY_CAP = 10_000;
@@ -215,5 +222,70 @@ export async function handleGetAdminLocationSignupsCsv(
   return new Response(csv, {
     status: 200,
     headers: csvResponseHeaders(signupsCsvFilename(loc, range.fromYmd, range.toYmd))
+  });
+}
+
+/**
+ * GET /admin/api/locations/{loc}/signups/{id}.pdf
+ *
+ * One signup as a PDF (src/pdf/signup-record.ts), built on demand and never
+ * stored. Same gate as the list. The row is fetched by id AND location_code,
+ * so a signup at a location the caller cannot see is a 404, exactly like one
+ * that does not exist -- the id is a guessable integer.
+ *
+ * No isOriginAllowed check, unlike the CSV: this is a plain link the browser
+ * navigates to, read-only, and the cookie gate is the access control.
+ *
+ *   200 application/pdf (inline, so it opens in the browser's viewer)
+ *   400 malformed id
+ *   401 / 403 from adminGate or per-location scope check
+ *   404 no such signup at this location
+ *   500 on Supabase or render error
+ */
+export async function handleGetAdminSignupPdf(
+  request: Request,
+  env: Env,
+  locationCode: string,
+  idRaw: string
+): Promise<Response> {
+  if (!/^\d{1,18}$/.test(idRaw)) return jsonError(400, "Invalid signup id");
+
+  const gate = await adminGate(request, env);
+  if (!gate.ok) return gate.response;
+  if (!userCanAccessLocation(gate.session, locationCode)) {
+    return jsonError(403, "forbidden");
+  }
+
+  const loc = locationCode.toLowerCase();
+  const u = new URL(`${env.SUPABASE_URL}/rest/v1/maxpass_signups`);
+  u.searchParams.set("id", `eq.${idRaw}`);
+  u.searchParams.set("location_code", `eq.${loc}`);
+  u.searchParams.set("select", SIGNUP_PDF_SELECT);
+  u.searchParams.set("limit", "1");
+
+  const resp = await fetch(u.toString(), { headers: supabaseHeaders(env) });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => "");
+    return jsonError(500, `Signup fetch failed: ${resp.status} ${errText}`);
+  }
+  const rows = (await resp.json().catch(() => [])) as unknown;
+  const row = Array.isArray(rows) ? (rows[0] as SignupRecord | undefined) : undefined;
+  if (!row) return jsonError(404, "Signup not found");
+
+  let bytes: Uint8Array;
+  try {
+    bytes = await renderSignupPdf(row);
+  } catch (err) {
+    console.error("[signups.pdf] render failed", row.id, err);
+    return jsonError(500, "Could not build the PDF");
+  }
+
+  return new Response(bytes as Uint8Array<ArrayBuffer>, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `inline; filename="${signupPdfFilename(row)}"`,
+      "Cache-Control": "private, no-store"
+    }
   });
 }

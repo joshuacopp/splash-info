@@ -198,6 +198,19 @@ export async function getSignupsForLocation(
  * fall back to a same-origin relative path so production (workers + apps/
  * web on the same zone post-cutover) just works without env config.
  */
+/**
+ * Browser URL prefix for a location's per-signup PDFs: append `{id}.pdf`.
+ * The PDF is `/admin/api/locations/{loc}/signups/{id}.pdf` on the signup
+ * worker. Same routing as the CSV link: same-origin in production, the
+ * worker's own URL in dev when NEXT_PUBLIC_SIGNUP_WORKER_URL is set.
+ */
+export function getSignupPdfUrlPrefix(locationCode: string): string {
+  const path = `/admin/api/locations/${encodeURIComponent(locationCode)}/signups/`;
+  const base = process.env.NEXT_PUBLIC_SIGNUP_WORKER_URL;
+  if (base) return `${base}${path}`;
+  return path;
+}
+
 export function getSignupsCsvUrl(
   locationCode: string,
   params: Pick<SignupsParams, "from" | "to">

@@ -12,6 +12,7 @@
 //   GET  /admin/api/locations/{loc}/signups?days=N     — recent signups (Brief 56)
 //   GET  /admin/api/locations/{loc}/signups?from=&to=&limit=  — date-range filter (Brief 84)
 //   GET  /admin/api/locations/{loc}/signups.csv?from=&to=     — CSV export (Brief 84)
+//   GET  /admin/api/locations/{loc}/signups/{id}.pdf          — one signup as a PDF
 //   POST /admin/api/locations/{loc}/set-mode           — set mode (some/all pkgs)
 //   POST /admin/api/locations/{loc}/flip               — quick-flip full↔same
 //   POST /admin/api/locations/{loc}/set-bogo           — toggle BOGO on/off per pkg
@@ -43,7 +44,8 @@ import {
 } from "./handlers/admin-pricing.js";
 import {
   handleGetAdminLocationSignups,
-  handleGetAdminLocationSignupsCsv
+  handleGetAdminLocationSignupsCsv,
+  handleGetAdminSignupPdf
 } from "./handlers/admin-signups.js";
 import { handleSignupSubmission } from "./handlers/submit-signup.js";
 import { getCachedPricingForLocation } from "./pricing/cache.js";
@@ -232,6 +234,13 @@ async function dispatchAdminApi(
       // /admin/api/locations/{loc}/signups.csv (Brief 84)
       if (segs.length === 3 && method === "GET" && segs[2] === "signups.csv") {
         return handleGetAdminLocationSignupsCsv(request, env, loc);
+      }
+      // /admin/api/locations/{loc}/signups/{id}.pdf
+      if (
+        segs.length === 4 && method === "GET" && segs[2] === "signups" &&
+        segs[3]!.endsWith(".pdf")
+      ) {
+        return handleGetAdminSignupPdf(request, env, loc, segs[3]!.slice(0, -4));
       }
       // /admin/api/locations/{loc}/{action}
       if (segs.length === 3 && method === "POST") {

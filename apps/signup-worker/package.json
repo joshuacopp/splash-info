@@ -14,10 +14,12 @@
     "@splash/auth": "workspace:*",
     "@splash/db-supabase": "workspace:*",
     "@splash/http": "workspace:*",
+    "@splash/pdf-report": "workspace:*",
     "@splash/report-kit": "workspace:*",
     "@splash/storage-r2": "workspace:*",
     "@splash/types": "workspace:*",
-    "@splash/ui": "workspace:*"
+    "@splash/ui": "workspace:*",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

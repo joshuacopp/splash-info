@@ -18,6 +18,7 @@ import { signupsReport } from "@splash/report-kit/reports/signups";
 import {
   getSignupsForLocation,
   getSignupsCsvUrl,
+  getSignupPdfUrlPrefix,
   type SignupsResponse
 } from "../../pricing/_lib/worker-fetch";
 import { SignupAdminTabs } from "../../_components/SignupAdminTabs";
@@ -133,7 +134,10 @@ export default async function LocationSignupsPage({
         {data.count} signup{data.count === 1 ? "" : "s"}, {formatRangeLabel(range)}
       </p>
 
-      <SignupsTable rows={data.rows} />
+      <SignupsTable
+        rows={data.rows}
+        pdfUrlPrefix={getSignupPdfUrlPrefix(locationLower)}
+      />
 
       {data.limit_hit ? (
         <p className="mt-3 text-xs text-splash-navy/60">

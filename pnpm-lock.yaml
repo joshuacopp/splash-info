@@ -413,6 +413,9 @@ importers:
       '@splash/http':
         specifier: workspace:*
         version: link:../../packages/http
+      '@splash/pdf-report':
+        specifier: workspace:*
+        version: link:../../packages/pdf-report
       '@splash/report-kit':
         specifier: workspace:*
         version: link:../../packages/report-kit
@@ -425,6 +428,9 @@ importers:
       '@splash/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^4.20250101.0
