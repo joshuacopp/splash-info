@@ -100,6 +100,31 @@ function changeDetail(c: Snapshot["access_changes"][number]): string {
   return bits.join(", ");
 }
 
+/**
+ * The snapshot lists one entry per grant ("x@y.com (site)", "x@y.com (claims)"),
+ * which is what the change check compares. For reading, one line per person:
+ * "x@y.com (site, claims)".
+ */
+export function groupSuperAdmins(entries: string[]): string {
+  const order = ["site", "claims", "promotions"];
+  const byEmail = new Map<string, string[]>();
+  for (const e of entries) {
+    const m = /^(.*) \(([^)]+)\)$/.exec(e);
+    const email = m ? m[1]! : e;
+    const domain = m ? m[2]! : "";
+    const list = byEmail.get(email) ?? [];
+    if (domain) list.push(domain);
+    byEmail.set(email, list);
+  }
+  return [...byEmail.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([email, d]) => {
+      d.sort((x, y) => order.indexOf(x) - order.indexOf(y));
+      return d.length ? `${email} (${d.join(", ")})` : email;
+    })
+    .join("; ");
+}
+
 // Supabase records changes made with the service key -- the Supabase dashboard
 // or a worker -- as "service_role" rather than a person.
 function actorLabel(actor: string | null): string {
@@ -220,7 +245,7 @@ export function renderDaily(
     textParts.push("View-as sessions:\n" + rows.map((r) => `  ${r[0]}  ${r[1]} as ${r[2]} (${r[3]})${r[4] ? ` "${r[4]}"` : ""}`).join("\n"));
   }
 
-  const saLine = `${superAdminsChanged ? "CHANGED since the last check. " : ""}${s.super_admins.join(", ") || "(none)"}`;
+  const saLine = `${superAdminsChanged ? "CHANGED since the last check. " : ""}${groupSuperAdmins(s.super_admins) || "(none)"}`;
   parts.push(`<h2 ${H2}>Super admins</h2><p ${P}>${escapeHtml(saLine)}</p>`);
   textParts.push(`SUPER ADMINS\n  ${saLine}`);
 

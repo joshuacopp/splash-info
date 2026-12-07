@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluate, selectForAlert, type Snapshot } from "./evaluate";
 import { recipients } from "./run";
+import { groupSuperAdmins } from "./render";
 
 const NOW = Date.parse("2026-12-07T13:20:00Z");
 
@@ -107,5 +108,18 @@ describe("recipients", () => {
   it("splits, trims, lowercases and drops junk", () => {
     expect(recipients(" A@x.com, ,b@y.org,nope ")).toEqual(["a@x.com", "b@y.org"]);
     expect(recipients(undefined)).toEqual([]);
+  });
+});
+
+describe("groupSuperAdmins", () => {
+  it("puts each person on one line with their grants in a fixed order", () => {
+    expect(
+      groupSuperAdmins([
+        "b@x.com (site)",
+        "a@x.com (promotions)",
+        "a@x.com (claims)",
+        "a@x.com (site)"
+      ])
+    ).toBe("a@x.com (site, claims, promotions); b@x.com (site)");
   });
 });
