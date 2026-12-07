@@ -17,7 +17,7 @@ import {
   logImpersonatedWrite,
   type ImpersonationRefusal
 } from "./impersonation.js";
-import { resolveMfaEnrollment } from "./mfa-policy.js";
+import { computeMfaEnrollment, resolveMfaEnrollment } from "./mfa-policy.js";
 
 // Re-export Session for convenience — many consumers will only import from
 // @splash/auth and shouldn't have to know that Session lives in @splash/types.
@@ -40,6 +40,12 @@ export interface AuthenticateOptions {
    * unreachable.
    */
   ownIdentity?: boolean;
+  /**
+   * Accept a session from an account with no MFA factor even after its
+   * enrollment deadline. ONLY for the endpoints that get such a person
+   * enrolled (dashboard-worker: MFA enroll/verify, forced reset, /api/me).
+   */
+  allowUnenrolled?: boolean;
 }
 
 /**
@@ -85,6 +91,29 @@ export async function authenticate(
   // deadlocks (you'd need aal2 to obtain aal2).
   const enforce = opts?.enforceMfa ?? isMfaEnforced(env);
   if (enforce && hasVerifiedFactor && tokenAal(token) !== "aal2") {
+    return { status: "unauthenticated" };
+  }
+
+  // ── Unenrolled past the deadline (Josh, 2026-12-07) ──────────────────────
+  // The gate above only binds people who HAVE a factor. Someone with none was
+  // stopped by apps/web (middleware demands aal2 on every page), but every
+  // worker still answered their password-only token directly -- a stolen
+  // password on an unenrolled account read real data with a curl. Now: once
+  // an account is past its enrollment deadline, no factor = no session,
+  // everywhere. The deadline math is the same pure function the countdown
+  // banner uses, so the two cannot disagree about who is overdue.
+  //
+  // opts.allowUnenrolled lets the handful of dashboard-worker endpoints an
+  // unenrolled person needs to GET enrolled (MFA enroll + verify, forced
+  // password reset, /api/me for the page shell) keep working -- without it
+  // the fix deadlocks them. Nothing else may pass it.
+  if (
+    enforce &&
+    !opts?.allowUnenrolled &&
+    !hasVerifiedFactor &&
+    tokenAal(token) !== "aal2" &&
+    computeMfaEnrollment({ createdAt: user.created_at, hasVerifiedFactor: false })?.overdue
+  ) {
     return { status: "unauthenticated" };
   }
 

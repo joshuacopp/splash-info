@@ -439,7 +439,7 @@ async function handleForcedReset(request: Request, env: Env): Promise<Response> 
   if (busy) return busy;
   // Auth gate FIRST. ownIdentity: this changes the caller's OWN password, and
   // userCompleteForcedReset is handed the session -- it must be the real one.
-  const auth = await authenticate(request, env, { ownIdentity: true });
+  const auth = await authenticate(request, env, { ownIdentity: true, allowUnenrolled: true });
   if (auth.status !== "authenticated") {
     return jsonError(401, "unauthorized");
   }
@@ -534,7 +534,7 @@ async function handleForcedReset(request: Request, env: Env): Promise<Response> 
 async function handleMfaEnroll(request: Request, env: Env): Promise<Response> {
   const busy = refuseWhileImpersonating(request);
   if (busy) return busy;
-  const auth = await authenticate(request, env, { ownIdentity: true });
+  const auth = await authenticate(request, env, { ownIdentity: true, allowUnenrolled: true });
   if (auth.status !== "authenticated") {
     return jsonError(401, "unauthorized");
   }
@@ -609,7 +609,7 @@ async function handleMfaEnroll(request: Request, env: Env): Promise<Response> {
 async function handleMfaEnrollVerify(request: Request, env: Env): Promise<Response> {
   const busy = refuseWhileImpersonating(request);
   if (busy) return busy;
-  const auth = await authenticate(request, env, { ownIdentity: true });
+  const auth = await authenticate(request, env, { ownIdentity: true, allowUnenrolled: true });
   if (auth.status !== "authenticated") {
     return jsonError(401, "unauthorized");
   }
@@ -758,7 +758,10 @@ async function handleSessionResume(request: Request, env: Env): Promise<Response
 }
 
 async function handleMe(request: Request, env: Env): Promise<Response> {
-  const auth = await authenticate(request, env);
+  // allowUnenrolled: the /mfa/enroll page shell (Header, sign-out) reads /api/me.
+  // apps/web middleware still demands aal2 on every other page, so this opens
+  // nothing beyond the person's own identity and roles.
+  const auth = await authenticate(request, env, { allowUnenrolled: true });
   if (auth.status !== "authenticated") {
     return jsonError(401, "unauthorized");
   }
