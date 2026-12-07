@@ -51,7 +51,14 @@ export function generateClaimIdAt(
     at instanceof Date && !Number.isNaN(at.getTime()) ? at : new Date();
   const dateStr = when.toISOString().slice(0, 10).replace(/-/g, "");
   const timeStr = when.toISOString().slice(11, 19).replace(/:/g, "");
-  const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+  // 8 characters from the platform CSPRNG (2026-12-07; was 4 from
+  // Math.random). The claim id is what a customer's PDF and photo links hang
+  // on, so the random tail is the only unguessable part. Existing ids keep
+  // their 4-character tail; nothing parses its length.
+  const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  let random = "";
+  for (const b of bytes) random += ALPHABET.charAt(b % 36);
   const locCode = (location ?? "UNK").substring(0, 3).toUpperCase();
   return `${locCode}-${dateStr}-${timeStr}-${random}`;
 }

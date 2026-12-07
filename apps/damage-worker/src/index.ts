@@ -97,6 +97,7 @@
 // Retirement is a behavior change but reduces three login forms to one.
 
 import { authenticate, checkToolAccess, type Session } from "@splash/auth";
+import { isStaffOnlyClaimFile, makePrivate, verifyClaimFileSig } from "./staff-files.js";
 import {
   type ClaimsListFilters,
   countClaims,
@@ -404,6 +405,31 @@ export default {
         // prefix. serveClaimPhoto prepends `claims/` before lookup, which
         // is correct for the legacy key shape but wrong for the new
         // OOB-upload prefix. Detect the prefix and serve directly.
+        //
+        // 2026-12-07 — quotes, receipts and check requests are staff-only
+        // (see staff-files.ts): signed-in "claims" users or a signed link.
+        // Refusal is a 404, the same answer as a missing file.
+        const fullKey = photoKey.startsWith("claim-uploads/") ? photoKey : `claims/${photoKey}`;
+        let staffOnly: boolean;
+        try {
+          staffOnly = await isStaffOnlyClaimFile(env.DB, fullKey);
+        } catch (err) {
+          console.error("[claims.photo] staff-file lookup failed; refusing anonymous access", err);
+          staffOnly = true;
+        }
+        if (staffOnly) {
+          const signed = await verifyClaimFileSig(env.SUPABASE_SERVICE_KEY, fullKey, url.searchParams.get("sig"));
+          if (!signed) {
+            const auth = await authenticate(request, env);
+            if (auth.status !== "authenticated" || !checkToolAccess(auth.session, "claims")) {
+              return new Response("Photo not found", { status: 404 });
+            }
+          }
+          const res = photoKey.startsWith("claim-uploads/")
+            ? await serveR2KeyDirect(env.R2_BUCKET, photoKey, env.IMAGES)
+            : await serveClaimPhoto(env.R2_BUCKET, photoKey, env.IMAGES);
+          return makePrivate(res);
+        }
         if (photoKey.startsWith("claim-uploads/")) {
           return serveR2KeyDirect(env.R2_BUCKET, photoKey, env.IMAGES);
         }
@@ -3424,6 +3450,7 @@ async function handleStatusTransition(
     // RM just approved a quote.
     // PDF #1: Requestor signed (RM email), Approval blank → email Incidents.
     await runCheckRequestPdfStep({
+      linkSecret: env.SUPABASE_SERVICE_KEY,
       db: env.DB,
       bucket: env.R2_BUCKET,
       claim,
@@ -3484,6 +3511,7 @@ async function handleStatusTransition(
       }
 
       await runCheckRequestPdfStep({
+        linkSecret: env.SUPABASE_SERVICE_KEY,
         db: env.DB,
         bucket: env.R2_BUCKET,
         claim,

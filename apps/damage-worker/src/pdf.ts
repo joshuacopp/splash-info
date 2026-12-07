@@ -14,6 +14,7 @@
 // is missing, the worker logs an activity row noting the failure and
 // continues — the status transition itself is never rolled back.
 
+import { signClaimFileKey } from "./staff-files.js";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { fileTypeFromBuffer } from "file-type";
 import type { ClaimPhotoRow, ClaimRow } from "@splash/types/claims";
@@ -754,13 +755,22 @@ function bytesToBase64(bytes: Uint8Array): string {
  * the r2_key is empty/missing so the webhook surfaces an explicit null
  * (PA can branch on that vs. a stale empty string).
  */
-function buildQuoteUrl(r2Key: string | null | undefined): string | null {
+async function buildQuoteUrl(
+  r2Key: string | null | undefined,
+  linkSecret: string | undefined
+): Promise<string | null> {
   if (!r2Key) return null;
   const stripped = r2Key.startsWith("claims/")
     ? r2Key.slice("claims/".length)
     : r2Key;
   const segments = stripped.split("/").map(encodeURIComponent).join("/");
-  return `https://splashcarwashes.info/claims-api/photo/${segments}`;
+  const base = `https://splashcarwashes.info/claims-api/photo/${segments}`;
+  // 2026-12-07 — quotes are staff-only (staff-files.ts). The AP / Incidents
+  // readers of this email may have no login, so the link carries a signature.
+  // The route verifies it against the key it hands R2, which is this same
+  // r2Key (claims/ + the decoded path), so the two must stay in step.
+  if (!linkSecret) return base;
+  return `${base}?sig=${await signClaimFileKey(linkSecret, r2Key)}`;
 }
 
 interface SendEmailResult {
@@ -788,7 +798,9 @@ export async function sendCheckRequestEmail(
   // separate attachment). These fields let PA surface a "View Claim" link when
   // the merge failed (claimSummaryBundled === false), mirroring quoteUrl /
   // quoteBundled. Omitted at the Incidents call site.
-  claimSummary?: { bundled: boolean; url: string | null }
+  claimSummary?: { bundled: boolean; url: string | null },
+  /** Key for the signed quote link (env.SUPABASE_SERVICE_KEY). */
+  linkSecret?: string
 ): Promise<SendEmailResult> {
   if (!webhookUrl) {
     console.warn("sendCheckRequestEmail: webhook URL not configured, skipping");
@@ -802,7 +814,7 @@ export async function sendCheckRequestEmail(
   // new-claim webhook (Brief 104). `serveClaimPhoto` prepends "claims/"
   // before the R2 .get(), so the URL path must NOT include that prefix
   // already baked into r2_key.
-  const quoteUrl = buildQuoteUrl(quote.r2_key);
+  const quoteUrl = await buildQuoteUrl(quote.r2_key, linkSecret);
 
   const payload = {
     claimId: claim.claim_id,
@@ -892,6 +904,8 @@ export async function runCheckRequestPdfStep(args: {
    *  fallback PA surfaces when the merge fails (R2 object missing / corrupt). */
   claimSummaryBytes?: Uint8Array | null;
   claimSummaryUrl?: string | null;
+  /** 2026-12-07 — signs the quote link in the email (staff-only files). */
+  linkSecret?: string;
 }): Promise<void> {
   const {
     db,
@@ -905,7 +919,8 @@ export async function runCheckRequestPdfStep(args: {
     recipientLabel,
     images,
     claimSummaryBytes = null,
-    claimSummaryUrl = null
+    claimSummaryUrl = null,
+    linkSecret
   } = args;
 
   let stored: StoredCheckRequestPdf;
@@ -957,7 +972,8 @@ export async function runCheckRequestPdfStep(args: {
     // Supplied only when the AP call site passed a claim summary URL/bytes.
     claimSummaryUrl !== null || claimSummaryBytes !== null
       ? { bundled: stored.claimSummaryBundled, url: claimSummaryUrl }
-      : undefined
+      : undefined,
+    linkSecret
   );
   // Brief 171 — surface the bundled-quote outcome in the activity-log
   // note so the claim timeline records which path fired (in-PDF vs.
