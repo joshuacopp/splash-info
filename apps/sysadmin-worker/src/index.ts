@@ -181,7 +181,7 @@ import {
   type PromoRole,
   type SupabaseEnv
 } from "@splash/db-supabase";
-import { isOriginAllowed, json, jsonError } from "@splash/http";
+import { isOriginAllowed, json, jsonError, secureHandler } from "@splash/http";
 import type { ToolName, UserRole } from "@splash/types/auth";
 import { handleImpersonation, IMPERSONATION_PATH_RE } from "./impersonation";
 
@@ -280,7 +280,7 @@ const OWNED_GET_PATHS = new Set([
   "/sysadmin/api/form-access-tags"
 ]);
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -466,7 +466,7 @@ export default {
 
     return new Response("Not found", { status: 404 });
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
 
 /* ============================================================
  * Handlers

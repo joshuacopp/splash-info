@@ -46,7 +46,7 @@ import {
   type SupabaseEnv,
   type UserAccessibleLocation
 } from "@splash/db-supabase";
-import { isOriginAllowed, json, jsonError } from "@splash/http";
+import { isOriginAllowed, json, jsonError, secureHandler } from "@splash/http";
 import {
   createMaintainXWorkRequest,
   fetchMaintainXWorkOrders,
@@ -378,7 +378,7 @@ interface ListResponse {
  * Top-level fetch
  * ============================================================ */
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/+/, "");
@@ -693,7 +693,7 @@ export default {
       })()
     );
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
 
 export type ReadSource = "maintainx" | "postgres";
 

@@ -199,6 +199,7 @@ import { runOverdueCheck } from "./site-status/actions.js";
 import { handleGiveawayPage, handleGiveawayPost } from "./giveaways/public.js";
 import { handleGiveawaysAdmin } from "./giveaways/admin.js";
 import { handleSiteLinksAdmin } from "./site-links/admin.js";
+import { secureHandler } from "@splash/http";
 
 export interface Env {
   SUPABASE_URL: string;
@@ -251,7 +252,7 @@ export interface Env {
   CF_EMAIL_FROM?: string;
 }
 
-export default {
+export default secureHandler({
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
 
@@ -1014,7 +1015,7 @@ export default {
       })
     );
   }
-};
+});
 
 /** GET /forms/resume/{token}: the form, with the saved draft put back. */
 async function handleResumeDraft(env: Env, req: Request, url: URL, token: string): Promise<Response> {

@@ -65,7 +65,7 @@ import {
   searchLocations,
   type SupabaseEnv
 } from "@splash/db-supabase";
-import { isOriginAllowed, json as jsonResponse } from "@splash/http";
+import { isOriginAllowed, json as jsonResponse, secureHandler } from "@splash/http";
 import type { PerformanceTrackingInsert } from "@splash/types/performance";
 import { runWeeklyGreeterDigestCron } from "./digest-send.js";
 import { handleExpenseRoute, isExpenseRoute } from "./expense.js";
@@ -77,7 +77,7 @@ const ROUTE_PREFIX = "/pertrack";
 /** 8 hours — performance-worker's distinctive cookie TTL. */
 const ACCESS_TOKEN_MAX_AGE = 60 * 60 * 8;
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     let { pathname } = url;
@@ -192,7 +192,7 @@ export default {
   ): Promise<void> {
     ctx.waitUntil(runWeeklyGreeterDigestCron(env));
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
 
 /* ============================================================
  * Auth

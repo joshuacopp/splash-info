@@ -13,7 +13,7 @@
 // mirroring the workorders-worker MaintainX posture: a warm cache is a nicety,
 // the read paths still work (names just degrade to "User xxxxxxxx") if it lags.
 
-import { jsonError } from "@splash/http";
+import { jsonError, secureHandler } from "@splash/http";
 import {
   handleContext,
   handleCreateShift,
@@ -29,7 +29,7 @@ import { runBeekeeperSync } from "./sync.js";
 import { ROUTE_PREFIX } from "./routePrefix.js";
 import type { Env } from "./env.js";
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     let pathname = url.pathname;
@@ -120,4 +120,4 @@ export default {
       })()
     );
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);

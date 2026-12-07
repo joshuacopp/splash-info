@@ -137,7 +137,7 @@ import {
   type SummaryRecipient,
   type SupabaseEnv
 } from "@splash/db-supabase";
-import { isOriginAllowed, json, jsonError, readForm } from "@splash/http";
+import { isOriginAllowed, json, jsonError, readForm, secureHandler } from "@splash/http";
 import { isValidEmail } from "@splash/types/email-validate";
 import {
   buildPhotoResponse,
@@ -369,7 +369,7 @@ const ALLOWED_VEHICLE_CONDITIONS: ReadonlySet<string> = new Set([
   "Excellent"
 ]);
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/+/, "");
@@ -544,7 +544,7 @@ export default {
     ctx.waitUntil(runDailySummaryCron(env));
     ctx.waitUntil(runClaimUploadsCleanup(env).then(() => undefined));
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
 
 /**
  * Dispatch /manage/api/* requests to handlers. `subParts` is the path

@@ -30,7 +30,7 @@
 //   - HTML responses are no-store; no cookies set on render.
 
 import { createServiceClient } from "@splash/db-supabase";
-import { jsonError } from "@splash/http";
+import { jsonError, secureHandler } from "@splash/http";
 import type { Env } from "./env.js";
 import { resolveSignatureMode } from "./env.js";
 import {
@@ -56,7 +56,7 @@ import {
 /** Signup-worker route prefixes — legacy aliases preserved. */
 const SIGNUP_PREFIXES = ["/signup", "/q", "/join"] as const;
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
@@ -107,7 +107,7 @@ export default {
       return jsonError(500, err instanceof Error ? err.message : "server error");
     }
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
 
 /* ============================================================
  * Handlers

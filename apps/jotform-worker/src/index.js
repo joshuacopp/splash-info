@@ -14,18 +14,18 @@
 //
 // See ./handlers/admin.js and ./handlers/webhook.js for handler shape.
 
-import { jsonError } from "@splash/http";
+import { jsonError, secureHandler } from "@splash/http";
 import { handleAdminApi } from "./handlers/admin.js";
 import { handleWebhook } from "./handlers/webhook.js";
 import { handleGoldenTicketPublic } from "./golden-ticket/public.js";
 
 const WEBHOOK_RE = /^\/jotform\/webhook\/([^/]+)\/([A-Za-z0-9_-]+)$/;
 
-export default {
+export default secureHandler({
   async fetch(request, env, ctx) {
     return handle(request, env, ctx);
   }
-};
+});
 
 async function handle(request, env, ctx) {
   const url = new URL(request.url);

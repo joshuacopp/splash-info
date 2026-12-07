@@ -35,7 +35,7 @@
 // Mutations also gate on `isOriginAllowed`; the GET serve route skips
 // CSRF (read-only, same-origin GETs don't carry Origin per spec).
 
-import { jsonError } from "@splash/http";
+import { jsonError, secureHandler } from "@splash/http";
 import {
   handleListPromos,
   handleCreatePromo,
@@ -79,7 +79,7 @@ export interface Env {
   APPS_WEB_BASE_URL: string;
 }
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
@@ -314,4 +314,4 @@ export default {
 
     return jsonError(404, "Promo worker: route not found. See Brief 157+ for endpoint inventory.");
   }
-};
+});

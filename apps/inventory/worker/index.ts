@@ -26,7 +26,7 @@
 // itself implied write and mutating routes only had to check scope. Adding a
 // POST without canWriteInventory now silently hands viewers write access.
 
-import { json, jsonError } from "@splash/http";
+import { json, jsonError, secureHandler } from "@splash/http";
 import type { SupabaseClient } from "@splash/db-supabase";
 import { canWriteInventory, inventoryGate, isInventoryAdmin, userCanAccessLocation } from "./auth.js";
 import {
@@ -225,7 +225,7 @@ async function handleCreateRequest(
   });
 }
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     let pathname = url.pathname;
@@ -659,7 +659,7 @@ export default {
       return jsonError(500, err instanceof Error ? err.message : "server error");
     }
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
 
 // Small helper kept here (not db.ts) because it's only used for the unresolve
 // scope check — reads the stored flag's location_code.

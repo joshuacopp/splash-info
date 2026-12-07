@@ -80,6 +80,24 @@ const nextConfig = {
     }
   },
 
+  // Browser security headers on every page apps/web renders (2026-12-07).
+  // KEEP IN STEP with SECURITY_HEADERS in packages/http/src/index.ts, which
+  // the workers send; this file is .mjs and cannot import that TS module.
+  // Static assets served by the [assets] binding before the worker runs do not
+  // pass through here; they are hashed JS/CSS with correct types.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }
+        ]
+      }
+    ];
+  },
   async rewrites() {
     // Build the rewrite list. Skip entries whose env var isn't set (production
     // same-origin won't have NEXT_PUBLIC_*_WORKER_URL set, so the rewrites

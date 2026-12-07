@@ -82,7 +82,7 @@ import {
   listCrdVisibleFormIds,
   type SupabaseEnv
 } from "@splash/db-supabase";
-import { isOriginAllowed, json, jsonError, readForm } from "@splash/http";
+import { isOriginAllowed, json, jsonError, readForm, secureHandler } from "@splash/http";
 import { verifyTurnstile } from "./turnstile";
 import {
   recordAndCheck,
@@ -105,7 +105,7 @@ type Env = SupabaseEnv &
     MFA_ENROLL_ENFORCE?: string;
   };
 
-export default {
+export default secureHandler({
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
@@ -210,7 +210,7 @@ export default {
 
     return new Response("Not found", { status: 404 });
   }
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<Env>);
 
 /* ============================================================
  * Handlers

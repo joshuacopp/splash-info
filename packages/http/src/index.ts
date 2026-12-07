@@ -125,3 +125,58 @@ export function isOriginAllowed(request: Request): boolean {
   // No Origin or Referer header — refuse rather than guess.
   return false;
 }
+
+// ---- Browser security headers (2026-12-07) --------------------------------
+// Added to every response a worker sends, unless the handler already set that
+// header (several public pages set a stricter Referrer-Policy on purpose).
+//
+//   HSTS              1 year, this host only. No includeSubDomains: a
+//                     subdomain that is not https-only would become
+//                     unreachable for a year.
+//   X-Frame-Options   SAMEORIGIN. No Splash page is embedded on another site
+//                     (Josh, 2026-12-07); the site does frame its own pages
+//                     (parts manuals), so DENY would break that.
+//   nosniff           browsers use the declared Content-Type, never a guess.
+//   Referrer-Policy   strict-origin-when-cross-origin: other sites see only
+//                     the origin, never a path (secret links live in paths).
+//
+// A full Content-Security-Policy is deliberately NOT here: the pages carry
+// inline scripts and it needs a report-only rollout first.
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Frame-Options": "SAMEORIGIN",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin"
+};
+
+/** Return `res` with SECURITY_HEADERS added where absent. */
+export function withSecurityHeaders(res: Response): Response {
+  // A WebSocket upgrade must be returned untouched.
+  if (res.status === 101) return res;
+  const out = new Response(res.body, res);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!out.headers.has(name)) out.headers.set(name, value);
+  }
+  return out;
+}
+
+/**
+ * Wrap a worker's default export so every fetch response carries
+ * SECURITY_HEADERS. Other handlers (scheduled, queue) pass through as-is.
+ *
+ *   export default secureHandler({ fetch(...) {...}, scheduled(...) {...} });
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function secureHandler<T extends { fetch?: (...args: any[]) => Response | Promise<Response> }>(
+  handler: T
+): T {
+  const inner = handler.fetch;
+  if (!inner) return handler;
+  return {
+    ...handler,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async fetch(...args: any[]) {
+      return withSecurityHeaders(await inner.apply(handler, args));
+    }
+  } as T;
+}
