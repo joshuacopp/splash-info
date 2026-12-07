@@ -120,6 +120,10 @@ routes = [
 # Fallback sender for the Cloudflare Email drain when an outbound_email_routes
 # row has no from_address (2026-10-28 pilot).
 CF_EMAIL_FROM = "notifications@splashcarwashes.info"
+# Security health check (2026-12-07, src/security-health/). Comma-separated.
+# Gets the daily 12:20 UTC summary and any hourly alert. Sent through the
+# Cloudflare drain, not Power Automate (see supabase/security-health-01.sql).
+SECURITY_ALERT_TO = "josh.copp@splashcarwashes.com"
 # MFA enforcement (layer 3). Read by @splash/auth authenticate(): a user who has
 # a VERIFIED factor but whose session is still aal1 is treated as
 # unauthenticated. Non-enrolled users are unaffected regardless.

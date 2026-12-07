@@ -200,6 +200,7 @@ import { handleGiveawayPage, handleGiveawayPost } from "./giveaways/public.js";
 import { handleGiveawaysAdmin } from "./giveaways/admin.js";
 import { handleSiteLinksAdmin } from "./site-links/admin.js";
 import { secureHandler } from "@splash/http";
+import { runSecurityHealth } from "./security-health/run.js";
 
 export interface Env {
   SUPABASE_URL: string;
@@ -250,6 +251,9 @@ export interface Env {
    *  from_address. Must be on a domain onboarded with
    *  `wrangler email sending enable`. */
   CF_EMAIL_FROM?: string;
+  /** 2026-12-07 -- security health check recipients, comma-separated
+   *  (src/security-health/). Unset = the check runs but sends nothing. */
+  SECURITY_ALERT_TO?: string;
 }
 
 export default secureHandler({
@@ -987,6 +991,15 @@ export default secureHandler({
       // Form digests (2026-11-14): checked every 5th minute. Each digest is
       // due from its Eastern send hour onward on its send day, and
       // form_digest_runs' unique (digest, period) row makes a send happen once.
+      // Security health check (2026-12-07): minute 20 of every hour. Hourly
+      // alert when something crosses a threshold; daily summary at 12:20 UTC.
+      if (new Date(event.scheduledTime).getUTCMinutes() === 20) {
+        ctx.waitUntil(
+          runSecurityHealth(env, event.scheduledTime)
+            .then((r) => console.log("[security-health] result", r))
+            .catch((err) => console.error("[security-health] failed", err))
+        );
+      }
       if (new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) {
         ctx.waitUntil(
           runDueDigests(env)

@@ -91,6 +91,7 @@ import {
   clearMfaAttempts,
   type RateLimitEnv
 } from "./rate-limit";
+import { recordSecurityEvent } from "./security-events";
 
 // Base Supabase env + the login-hardening bindings (Brief: login abuse
 // protection). Both are optional so local dev works unbound (Turnstile
@@ -106,7 +107,7 @@ type Env = SupabaseEnv &
   };
 
 export default secureHandler({
-  async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
     const method = request.method;
@@ -116,7 +117,7 @@ export default secureHandler({
       // valid creds to forge a request). Gating it anyway for consistency
       // with the other state-changing endpoints — Chunk 5 retrofit.
       if (!isOriginAllowed(request)) return jsonError(403, "bad origin");
-      return handleLogin(request, env);
+      return handleLogin(request, env, ctx);
     }
 
     // Second step of an MFA-gated login. /api/login returns mfa_required for a
@@ -125,7 +126,7 @@ export default secureHandler({
     // POST behind isOriginAllowed, same contract as /api/login.
     if (pathname === "/api/login/mfa" && method === "POST") {
       if (!isOriginAllowed(request)) return jsonError(403, "bad origin");
-      return handleLoginMfa(request, env);
+      return handleLoginMfa(request, env, ctx);
     }
 
     if (pathname === "/api/logout" && method === "POST") {
@@ -216,7 +217,7 @@ export default secureHandler({
  * Handlers
  * ============================================================ */
 
-async function handleLogin(request: Request, env: Env): Promise<Response> {
+async function handleLogin(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const form = await readForm(request);
   const email = (form.get("email") ?? "").trim();
   const password = (form.get("password") ?? "").trim();
@@ -234,6 +235,7 @@ async function handleLogin(request: Request, env: Env): Promise<Response> {
   // if KV is unbound/erroring — Turnstile is still in front.
   const rl = await recordAndCheck(env, clientIp, email);
   if (!rl.allowed) {
+    recordSecurityEvent(env, ctx, { kind: "login_throttled", email, ip: clientIp });
     const res = jsonError(429, "Too many attempts. Please wait and try again.");
     res.headers.set("Retry-After", String(rl.retryAfterSec));
     return res;
@@ -249,6 +251,7 @@ async function handleLogin(request: Request, env: Env): Promise<Response> {
     // timeout-or-duplicate = stale/reused token). The user only sees a
     // generic message, but Workers Logs gets the actionable reason.
     console.warn(`[dashboard] Turnstile verify failed: ${ts.reason}`);
+    recordSecurityEvent(env, ctx, { kind: "turnstile_failed", email, ip: clientIp, detail: ts.reason });
     return jsonError(403, "Anti-abuse check failed. Please try again.");
   }
 
@@ -256,6 +259,7 @@ async function handleLogin(request: Request, env: Env): Promise<Response> {
   try {
     loginResult = await supabasePasswordLogin(env, email, password);
   } catch {
+    recordSecurityEvent(env, ctx, { kind: "login_failed", email, ip: clientIp });
     // Match legacy/dashboard.js:78 — generic 401 regardless of why.
     return jsonError(401, "Invalid email or password");
   }
@@ -355,7 +359,7 @@ async function handleLogin(request: Request, env: Env): Promise<Response> {
  *
  * Fields (x-www-form-urlencoded): `code` (required), `next` (redirect target).
  */
-async function handleLoginMfa(request: Request, env: Env): Promise<Response> {
+async function handleLoginMfa(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   // enforceMfa: false — this IS the elevation step. It legitimately runs on an
   // aal1 session and turns it into aal2, so it must not be blocked by the aal2
   // gate (that would deadlock: you'd need aal2 to obtain aal2).
@@ -377,7 +381,14 @@ async function handleLoginMfa(request: Request, env: Env): Promise<Response> {
 
   // Counted BEFORE verifying so wrong codes count; cleared on a correct one.
   const rl = await recordMfaAttempt(env, auth.session.userId);
+  const clientIp = request.headers.get("CF-Connecting-IP");
   if (!rl.allowed) {
+    recordSecurityEvent(env, ctx, {
+      kind: "mfa_throttled",
+      email: auth.session.email,
+      userId: auth.session.userId,
+      ip: clientIp
+    });
     const res = jsonError(429, "Too many codes tried. Please wait and try again.");
     res.headers.set("Retry-After", String(rl.retryAfterSec));
     return res;
@@ -403,6 +414,14 @@ async function handleLoginMfa(request: Request, env: Env): Promise<Response> {
   try {
     elevated = await challengeAndVerify(env, accessToken, factorId, code);
   } catch {
+    // The password was right, so a wrong code is worth counting: repeated
+    // misses on one account mean someone holds its password.
+    recordSecurityEvent(env, ctx, {
+      kind: "mfa_failed",
+      email: auth.session.email,
+      userId: auth.session.userId,
+      ip: clientIp
+    });
     // Bad or expired code — generic message, caller re-prompts.
     return jsonError(400, "Invalid or expired code. Please try again.");
   }
