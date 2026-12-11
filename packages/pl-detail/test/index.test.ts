@@ -456,3 +456,23 @@ describe('normalizeDate', () => {
     expect(normalizeDate('')).toBeNull();
   });
 });
+
+describe('buildWorkbook', () => {
+  it('round-trips text and numbers, never as formulas', async () => {
+    const { buildWorkbook } = await import('../src/index');
+    const bytes = buildWorkbook({
+      sheetName: 'P&L: lines/2026',
+      headers: ['Memo', 'Amount'],
+      rows: [['=HYPERLINK("x")', -39348.47], [null, 12]],
+    });
+    const XLSX = await import('xlsx');
+    const wb = XLSX.read(bytes, { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]!]!;
+    expect(wb.SheetNames[0]).toBe('P&L  lines 2026');
+    expect(ws['A2'].t).toBe('s');
+    expect(ws['A2'].f).toBeUndefined();
+    expect(ws['A2'].v).toBe('=HYPERLINK("x")');
+    expect(ws['B2'].t).toBe('n');
+    expect(ws['B2'].v).toBe(-39348.47);
+  });
+});

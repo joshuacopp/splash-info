@@ -23,6 +23,7 @@ import {
   type ResolutionType
 } from "../_lib/types";
 import { ItemStatusPill, QuestionStatusPill } from "./Pills";
+import ExportBar from "./ExportBar";
 
 const SITE_FIRST: Record<ItemStatus, number> = { needs_info: 0, answered: 1, open: 2, escalated: 3, resolved: 4 };
 const RM_FIRST: Record<ItemStatus, number> = { open: 0, escalated: 1, needs_info: 2, answered: 3, resolved: 4 };
@@ -36,6 +37,15 @@ export default function QuestionView({ detail }: { detail: QuestionDetail }) {
   const [error, setError] = useState<string | null>(null);
   // Site logins are shared: the name defaults to whoever submitted, editable.
   const [authorName, setAuthorName] = useState(detail.role === "site" ? (q.submitted_by_name ?? "") : "");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   const byItem = new Map<string | null, Comment[]>();
   for (const c of detail.comments) {
@@ -127,6 +137,16 @@ export default function QuestionView({ detail }: { detail: QuestionDetail }) {
         </p>
       ) : null}
 
+      <ExportBar
+        items={items}
+        selected={selected}
+        setSelected={setSelected}
+        siteLabel={detail.location.label}
+        plMonth={q.pl_month}
+        askedBy={q.submitted_by_name ?? q.created_by_email ?? ""}
+        commentsByItem={byItem}
+      />
+
       <ul className="space-y-4">
         {items.map((i) => (
           <ItemCard
@@ -138,6 +158,8 @@ export default function QuestionView({ detail }: { detail: QuestionDetail }) {
             canReview={reviewer}
             canComment={detail.can_comment}
             authorName={authorName}
+            checked={selected.has(i.id)}
+            onToggle={() => toggle(i.id)}
           />
         ))}
       </ul>
@@ -173,7 +195,9 @@ function ItemCard({
   viewer,
   canReview,
   canComment,
-  authorName
+  authorName,
+  checked,
+  onToggle
 }: {
   questionId: string;
   item: Item;
@@ -182,12 +206,22 @@ function ItemCard({
   canReview: boolean;
   canComment: boolean;
   authorName: string;
+  checked: boolean;
+  onToggle: () => void;
 }) {
   const hot = viewer === "site" ? item.status === "needs_info" : item.status === "open" || item.status === "escalated";
   return (
     <li className={`rounded-splash-md border bg-white p-4 ${hot ? "border-amber-300" : "border-gray-light"}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="text-sm text-splash-navy">
+        <div className="flex items-start gap-2 text-sm text-splash-navy">
+          <input
+            type="checkbox"
+            className="mt-1"
+            aria-label={`Select ${item.account_no} ${fmtMoney(item.amount)} for export`}
+            checked={checked}
+            onChange={onToggle}
+          />
+          <div>
           <p className="font-semibold">
             {item.account_no}
             {item.account_name ? ` ${item.account_name}` : ""}
@@ -195,6 +229,7 @@ function ItemCard({
           <p className="text-xs text-splash-navy/60">
             {[item.financial_row, item.type_name].filter(Boolean).join(" › ")}
           </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-base font-bold text-splash-navy">{fmtMoney(item.amount)}</span>

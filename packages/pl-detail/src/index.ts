@@ -449,3 +449,35 @@ function fieldLabel(f: Field): string {
     case 'amount': return 'Sum of Amount';
   }
 }
+
+// ---------------------------------------------------------------------------
+// Writing: a plain one-sheet workbook (used to export flagged lines so they
+// can be emailed to people outside Splash, e.g. a vendor for an invoice).
+// ---------------------------------------------------------------------------
+
+export type ExportCell = string | number | null;
+
+export interface ExportSheet {
+  sheetName: string;
+  headers: string[];
+  rows: ExportCell[][];
+  /** Column widths in characters, one per header (optional). */
+  widths?: number[];
+}
+
+/**
+ * Build an .xlsx file. Text cells are written as TEXT (type "s"), never as
+ * formulas, so a memo that starts with "=" cannot run anything when the file
+ * is opened. Numbers stay numbers so totals and filters work.
+ */
+export function buildWorkbook(sheet: ExportSheet): ArrayBuffer {
+  const aoa: ExportCell[][] = [sheet.headers, ...sheet.rows];
+  const ws = XLSX.utils.aoa_to_sheet(aoa.map((r) => r.map((c) => (c === null ? '' : c))));
+  if (sheet.widths) ws['!cols'] = sheet.widths.map((wch) => ({ wch }));
+  ws['!autofilter'] = {
+    ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: sheet.headers.length - 1 } }),
+  };
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheet.sheetName.replace(/[\/?*[\]:]/g, ' ').slice(0, 31) || 'Sheet1');
+  return XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+}
