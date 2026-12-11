@@ -81,7 +81,8 @@ function formatDeadline(iso: string): string {
 // Brief 176 adds action-items: a top-level route like /workorders, for the
 // same reason (sites use it, not just form administrators), so it needs the
 // same header chrome.
-const ADMIN_PATH_RE = new RegExp("^/(admin|sysadmin|workorders|action-items|forms)(/|$)");
+// P&L Questions (2026-12-11) is top-level for the same reason.
+const ADMIN_PATH_RE = new RegExp("^/(admin|sysadmin|workorders|action-items|pl-questions|forms)(/|$)");
 
 export interface HeaderUser {
   email: string;

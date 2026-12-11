@@ -22,6 +22,7 @@
     "@opennextjs/cloudflare": "1.20.12",
     "@splash/forms-schema": "workspace:*",
     "@splash/greeter-metrics": "workspace:*",
+    "@splash/pl-detail": "workspace:*",
     "@splash/report-kit": "workspace:*",
     "@splash/storage-r2": "workspace:*",
     "@splash/types": "workspace:*",

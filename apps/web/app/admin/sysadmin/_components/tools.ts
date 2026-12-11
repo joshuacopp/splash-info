@@ -24,7 +24,8 @@ export const ALL_TOOLS = [
   "it_issues",
   "it_issues_it",
   "supply_orders",
-  "price_match"
+  "price_match",
+  "pl_questions"
 ] as const;
 
 export type Tool = (typeof ALL_TOOLS)[number];
@@ -46,7 +47,9 @@ export const TOOL_HELP: Record<Tool, string> = {
   supply_orders:
     "Kleen-Rite Orders — order from Kleen-Rite for their sites. GM orders go to the site RM for approval; the site's RM / RD orders send straight away",
   price_match:
-    "Price Match — email NCS a price-match request (parts, prices, competitor quotes). Super admin does NOT include it; grant it explicitly"
+    "Price Match — email NCS a price-match request (parts, prices, competitor quotes). Super admin does NOT include it; grant it explicitly",
+  pl_questions:
+    "P&L Questions — review P&L questions for EVERY site (accounting). Sites, RMs and RDs don't need it; they see their own sites already"
 };
 
 /** Stable render order, whatever order the codes arrived in. */

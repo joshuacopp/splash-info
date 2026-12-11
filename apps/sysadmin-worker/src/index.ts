@@ -206,7 +206,9 @@ const VALID_TOOLS: ReadonlySet<ToolName> = new Set([
   // Supply Orders (2026-11-13): Kleen-Rite ordering.
   "supply_orders",
   // Price Match (2026-11-14): NCS price-match request emails.
-  "price_match"
+  "price_match",
+  // P&L Questions (2026-12-11): review questions for every site.
+  "pl_questions"
 ]);
 const VALID_ROLES: ReadonlySet<UserRole> = new Set(["super_admin", "location_admin"]);
 const VALID_DC_ROLES: ReadonlySet<DcRole> = new Set(["gm", "rm", "admin", "super_admin"]);

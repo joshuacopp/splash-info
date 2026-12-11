@@ -86,7 +86,8 @@ export type ToolName =
   | "it_issues"
   | "it_issues_it"
   | "supply_orders"
-  | "price_match";
+  | "price_match"
+  | "pl_questions";
 
 export const VALID_TOOLS: readonly ToolName[] = [
   "pricing",
@@ -105,7 +106,11 @@ export const VALID_TOOLS: readonly ToolName[] = [
   "supply_orders",
   // Price Match (2026-11-14): NCS price-match request emails. No super_admin
   // shortcut in the worker -- only people holding this grant.
-  "price_match"
+  "price_match",
+  // P&L Questions (2026-12-11): review P&L questions for EVERY site. Sites,
+  // RMs and RDs need no grant -- they reach their own sites through their
+  // email on public.locations. This is for accounting / the controller.
+  "pl_questions"
 ] as const;
 
 /**

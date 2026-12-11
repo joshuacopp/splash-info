@@ -183,6 +183,8 @@ import {
   handleEmailQueueAbandon
 } from "./admin/email-queue.js";
 import { runDailyCleanup } from "./cron/cleanup.js";
+import { handlePlQuestionsApi } from "./pl-questions/handlers.js";
+import { purgeStaleDrafts, runPlReplyDigest, runPlReviewerDigest } from "./pl-questions/emails.js";
 import { runDailyApprovalDigest } from "./cron/approval-digest.js";
 import { runCloudflareEmailDrain } from "./email-queue/cloudflare-drain.js";
 import { handleDigestsRoute } from "./digests/admin.js";
@@ -686,6 +688,13 @@ export default secureHandler({
       );
     }
 
+    // P&L Questions (2026-12-11) -- src/pl-questions/. Every path under
+    // /forms/api/pl-questions is owned by that dispatcher (null = not ours).
+    if (url.pathname.startsWith("/forms/api/pl-questions")) {
+      const plResp = await handlePlQuestionsApi(env, req, ctx, url);
+      if (plResp) return plResp;
+    }
+
     // Brief 176 — action items. Under /forms/api/ (not /forms/admin/api/)
     // because the audience is sites and RMs, not form administrators.
     //
@@ -1017,6 +1026,20 @@ export default secureHandler({
           console.log("[forms.approval-digest.cron] result", result);
         })
       );
+      // P&L Questions: one email per site listing lines waiting on its reply
+      // and lines answered since yesterday (src/pl-questions/emails.ts).
+      ctx.waitUntil(
+        runPlReplyDigest(env, event.scheduledTime)
+          .then((r) => console.log("[pl-questions.digest.cron] result", r))
+          .catch((err) => console.error("[pl-questions.digest.cron] failed", err))
+      );
+      // ...and one per RM / RD listing lines waiting on them (new, site
+      // replied, or escalated), across all their sites.
+      ctx.waitUntil(
+        runPlReviewerDigest(env, event.scheduledTime)
+          .then((r) => console.log("[pl-questions.reviewer-digest.cron] result", r))
+          .catch((err) => console.error("[pl-questions.reviewer-digest.cron] failed", err))
+      );
       return;
     }
     // Default: cleanup pass. Covers the existing "0 11 * * *" cron AND
@@ -1026,6 +1049,13 @@ export default secureHandler({
       runDailyCleanup(env).then((result) => {
         console.log("[forms.cleanup.cron] result", result);
       })
+    );
+    // P&L Questions: drafts untouched for 30 days. Logged and swallowed until
+    // supabase/pl-questions-01.sql is applied (the function won't exist).
+    ctx.waitUntil(
+      purgeStaleDrafts(env)
+        .then((n) => console.log("[pl-questions.purge.cron] deleted", n))
+        .catch((err) => console.error("[pl-questions.purge.cron] failed", err))
     );
   }
 });

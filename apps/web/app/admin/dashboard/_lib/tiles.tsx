@@ -716,6 +716,20 @@ export const TILES: ReadonlyArray<Tile> = [
     visibleTo: allStaff
   },
   {
+    id: "pl-questions",
+    group: "operations",
+    subgroup: "other-tools",
+    eyebrow: "Finance",
+    title: "P&L Questions",
+    description: "Ask about lines on your monthly P&L; your RM answers each one.",
+    href: "/pl-questions",
+    // allStaff for the same reason as Action Items: access is email-on-
+    // locations (plus the pl_questions grant) and the WORKER decides it. A
+    // caller with no sites gets an explanatory page, not an error.
+    icon: barChartIcon,
+    visibleTo: allStaff
+  },
+  {
     id: "inventory",
     group: "operations",
     subgroup: "other-tools",

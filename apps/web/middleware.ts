@@ -226,7 +226,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // /admin/*, /sysadmin/*, /workorders/*, /action-items/*, /schedule/*,
+  // /admin/*, /sysadmin/*, /workorders/*, /action-items/*, /pl-questions/*, /schedule/*,
   // /sds (and /sds/*), /forms (and /forms/*) — always gated.
   if (!hasCookie) {
     return resumeOrLogin(request);
@@ -322,6 +322,7 @@ export const config = {
     "/sysadmin/:path*",
     "/workorders/:path*",
     "/action-items/:path*",
+    "/pl-questions/:path*",
     "/schedule/:path*",
     "/sds/:path*",
     "/forms/:path*",

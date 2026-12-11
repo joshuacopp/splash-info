@@ -503,6 +503,9 @@ importers:
       '@splash/greeter-metrics':
         specifier: workspace:*
         version: link:../../packages/greeter-metrics
+      '@splash/pl-detail':
+        specifier: workspace:*
+        version: link:../../packages/pl-detail
       '@splash/report-kit':
         specifier: workspace:*
         version: link:../../packages/report-kit
@@ -766,6 +769,22 @@ importers:
       typescript:
         specifier: ^5.6.0
         version: 5.9.3
+
+  packages/pl-detail:
+    dependencies:
+      xlsx:
+        specifier: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+        version: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+    devDependencies:
+      '@splash/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ~3.2.7
+        version: 3.2.7(@types/node@22.19.17)(terser@5.36.0)
 
   packages/report-kit:
     devDependencies:
@@ -5564,6 +5583,12 @@ packages:
         optional: true
       utf-8-validate:
         optional: true
+
+  xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz:
+    resolution: {tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
+    version: 0.20.3
+    engines: {node: '>=0.8'}
+    hasBin: true
 
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
@@ -11156,6 +11181,8 @@ snapshots:
   ws@8.20.0: {}
 
   ws@8.21.0: {}
+
+  xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz: {}
 
   y18n@5.0.8: {}
 

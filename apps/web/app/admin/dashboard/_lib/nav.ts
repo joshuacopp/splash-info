@@ -102,6 +102,7 @@ export const NAV = [
   { id: "giveaways", group: "operations", subgroup: "other-tools", title: "Giveaways", href: "/admin/giveaways" },
   { id: "site-status", group: "operations", subgroup: "other-tools", title: "Site Status", href: "/admin/site-status" },
   { id: "action-items", group: "operations", subgroup: "other-tools", title: "Action Items", href: "/action-items" },
+  { id: "pl-questions", group: "operations", subgroup: "other-tools", title: "P&L Questions", href: "/pl-questions" },
   { id: "forms-fill", group: "operations", subgroup: "other-tools", title: "Fill Out a Form", href: "/forms" },
   { id: "sds", group: "operations", subgroup: "other-tools", title: "SDS Binder Index", href: "/sds" },
   { id: "inventory", group: "operations", subgroup: "other-tools", title: "Chemical Inventory", href: "/inventory/" },
