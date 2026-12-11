@@ -614,9 +614,14 @@ export default function DraftEditor({
                   </p>
                   <span className="font-semibold">{fmtMoney(i.amount)}</span>
                 </div>
-                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {/* The extra field depends on the kind of question: only a
+                    miscategorized line gets "where should it go", only a
+                    wrong amount gets "what did you expect". Showing both for
+                    every line made people type their question into the
+                    category box, which then read as "should be: <question>". */}
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <label className="text-xs font-semibold text-splash-navy/70">
-                    What&rsquo;s the issue?
+                    What kind of question?
                     <select
                       className={input}
                       value={i.issue_type}
@@ -629,33 +634,43 @@ export default function DraftEditor({
                       ))}
                     </select>
                   </label>
-                  <label className="text-xs font-semibold text-splash-navy/70">
-                    Where should it go? (optional)
-                    <input
-                      className={input}
-                      maxLength={200}
-                      placeholder="e.g. 6420 - Repairs"
-                      value={i.suggested_category ?? ""}
-                      onChange={(e) => editItem(i, "suggested_category", e.target.value)}
-                    />
-                  </label>
-                  <label className="text-xs font-semibold text-splash-navy/70">
-                    What did you expect? (optional)
-                    <input
-                      className={input}
-                      inputMode="decimal"
-                      placeholder="$0.00"
-                      value={i.expected_amount === null ? "" : String(i.expected_amount)}
-                      onChange={(e) => editItem(i, "expected_amount", e.target.value)}
-                    />
-                  </label>
+                  {i.issue_type === "miscategorized" ? (
+                    <label className="text-xs font-semibold text-splash-navy/70">
+                      Which account should it be in? (optional)
+                      <input
+                        className={input}
+                        maxLength={200}
+                        placeholder="e.g. 6420 - Repairs"
+                        value={i.suggested_category ?? ""}
+                        onChange={(e) => editItem(i, "suggested_category", e.target.value)}
+                      />
+                    </label>
+                  ) : i.issue_type === "appears_wrong" ? (
+                    <label className="text-xs font-semibold text-splash-navy/70">
+                      What amount did you expect? (optional)
+                      <input
+                        className={input}
+                        inputMode="decimal"
+                        placeholder="$0.00"
+                        value={i.expected_amount === null ? "" : String(i.expected_amount)}
+                        onChange={(e) => editItem(i, "expected_amount", e.target.value)}
+                      />
+                    </label>
+                  ) : null}
                 </div>
                 <label className="mt-2 block text-xs font-semibold text-splash-navy/70">
-                  Explain
+                  Your question
                   <textarea
                     className={input}
                     rows={2}
                     maxLength={4000}
+                    placeholder={
+                      i.issue_type === "miscategorized"
+                        ? "Why do you think it's in the wrong account?"
+                        : i.issue_type === "appears_wrong"
+                          ? "What looks wrong about it?"
+                          : "What would you like to know about this line?"
+                    }
                     value={i.explanation ?? ""}
                     onChange={(e) => editItem(i, "explanation", e.target.value)}
                   />

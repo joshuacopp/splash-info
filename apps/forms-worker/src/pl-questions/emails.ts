@@ -29,10 +29,10 @@ export const KIND_REVIEWER_DIGEST = "pl-questions-reviewer-digest";
 const MAX_ROWS = 50;
 
 const ISSUE_LABEL: Record<string, string> = {
-  dont_understand: "Don't understand",
-  miscategorized: "Miscategorized",
-  appears_wrong: "Appears wrong",
-  other: "Other"
+  dont_understand: "Question about this charge",
+  miscategorized: "In the wrong account",
+  appears_wrong: "Amount looks wrong",
+  other: "Something else"
 };
 
 export function questionUrl(id: string): string {
@@ -81,6 +81,18 @@ function lineText(i: ItemRow): string {
 // On submit -> the RM
 // =============================================================================
 
+/** The site's words: the explanation, plus "should be in X" for a
+ *  miscategorized line. Older lines may carry the question in
+ *  suggested_category (the box used to show for every kind). */
+function questionText(i: ItemRow): string {
+  const parts: string[] = [];
+  if (i.suggested_category) {
+    parts.push(i.issue_type === "miscategorized" ? `Should be in: ${i.suggested_category}` : i.suggested_category);
+  }
+  if (i.explanation) parts.push(i.explanation);
+  return parts.join(" - ");
+}
+
 export async function enqueueSubmittedEmail(
   env: Env,
   question: QuestionRow,
@@ -104,7 +116,7 @@ export async function enqueueSubmittedEmail(
     .map(
       (i) =>
         `<tr>${lineCells(i)}<td ${TD}>${escapeHtml(ISSUE_LABEL[i.issue_type] ?? i.issue_type)}${
-          i.explanation ? `<br><span style="color:#6b7280">${escapeHtml(i.explanation.slice(0, 200))}</span>` : ""
+          questionText(i) ? `<br><span style="color:#6b7280">${escapeHtml(questionText(i).slice(0, 200))}</span>` : ""
         }</td></tr>`
     )
     .join("");
@@ -123,7 +135,7 @@ export async function enqueueSubmittedEmail(
   const text = [
     `${who} at ${label} has ${n} question${n === 1 ? "" : "s"} about the ${month} P&L.`,
     "",
-    ...shown.map((i) => `${lineText(i)} | ${ISSUE_LABEL[i.issue_type] ?? i.issue_type}`),
+    ...shown.map((i) => `${lineText(i)} | ${ISSUE_LABEL[i.issue_type] ?? i.issue_type}${questionText(i) ? ` | ${questionText(i).slice(0, 200)}` : ""}`),
     n > shown.length ? `...and ${n - shown.length} more.` : "",
     "",
     `Review: ${url}`

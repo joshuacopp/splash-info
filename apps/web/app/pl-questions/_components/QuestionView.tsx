@@ -213,11 +213,24 @@ function ItemCard({
       </dl>
 
       <div className="mt-3 rounded-splash-sm bg-gray-light/30 p-3 text-sm text-splash-navy">
-        <p>
-          <strong>{ISSUE_LABEL[item.issue_type]}</strong>
-          {item.suggested_category ? ` · should be: ${item.suggested_category}` : ""}
-          {item.expected_amount !== null && item.expected_amount !== "" ? ` · expected ${fmtMoney(item.expected_amount)}` : ""}
+        <p className="text-xs font-semibold uppercase tracking-wide text-splash-navy/60">
+          {ISSUE_LABEL[item.issue_type]}
         </p>
+        {item.issue_type === "miscategorized" && item.suggested_category ? (
+          <p className="mt-1">
+            <strong>Should be in:</strong> {item.suggested_category}
+          </p>
+        ) : null}
+        {item.issue_type === "appears_wrong" && item.expected_amount !== null && item.expected_amount !== "" ? (
+          <p className="mt-1">
+            <strong>Expected:</strong> {fmtMoney(item.expected_amount)}
+          </p>
+        ) : null}
+        {/* Before the form tied the category box to "Miscategorized", people
+            typed their question there; show that text as the question. */}
+        {item.issue_type !== "miscategorized" && item.suggested_category ? (
+          <p className="mt-1 whitespace-pre-line">{item.suggested_category}</p>
+        ) : null}
         {item.explanation ? <p className="mt-1 whitespace-pre-line">{item.explanation}</p> : null}
       </div>
 

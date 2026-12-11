@@ -131,10 +131,10 @@ export interface FlaggedLine {
 }
 
 export const ISSUE_LABEL: Record<IssueType, string> = {
-  dont_understand: "Don't understand it",
-  miscategorized: "Miscategorized",
+  dont_understand: "Question about this charge",
+  miscategorized: "In the wrong account",
   appears_wrong: "Amount looks wrong",
-  other: "Other"
+  other: "Something else"
 };
 
 export const ITEM_STATUS_LABEL: Record<ItemStatus, string> = {
