@@ -78,6 +78,7 @@ import {
   updateCustomerAction
 } from "./actions";
 import { ActionForm } from "../../_components/ActionForm";
+import { SubmitButton } from "../../_components/SubmitButton";
 import { getMe } from "../../../_lib/me";
 import type { Session } from "@splash/types/session";
 import { ReportLinks } from "../vehicles/_components/ReportLinks";
@@ -1376,12 +1377,12 @@ function AddNoteCard({ claimId }: { claimId: string }) {
           className="w-full rounded-splash-sm border border-gray-light bg-white px-3 py-2 text-sm text-splash-navy placeholder:text-splash-navy/40 focus:border-splash-blue focus:outline-none"
         />
         <div>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-splash-sm bg-splash-blue px-5 py-2.5 text-sm font-bold text-white shadow-splash-btn transition-colors hover:bg-splash-blue-dark"
+          <SubmitButton
+            pendingText="Adding note…"
+            className="inline-flex items-center gap-1.5 rounded-splash-sm bg-splash-blue px-5 py-2.5 text-sm font-bold text-white shadow-splash-btn transition-colors hover:bg-splash-blue-dark disabled:cursor-wait disabled:opacity-70"
           >
             Add note
-          </button>
+          </SubmitButton>
         </div>
       </ActionForm>
     </div>
